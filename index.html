@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wavebi RF Design</title>
+<meta name="claude:search" content="Wavebi is a browser-based in-building wireless design tool for DAS, small cells and signal boosters. Engineers draw or import floor plans, place antennas and cables, and see predicted coverage maps, link budgets, compliance checks and an equipment list. It looks like a drafting sheet with a title block, similar to iBwave or a CAD drawing set.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@500;600;700;800&amp;family=Sofia+Sans+Semi+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
@@ -48,6 +49,11 @@
 }
 
 * { box-sizing: border-box; }
+.note.caveat { color: var(--warn); }
+.zreq { display: grid; gap: 4px; margin-top: 10px; }
+.zreq h4 { margin: 0 0 2px; font: 600 12.5px/1.3 var(--font-ui); color: var(--ink-2); }
+.zreq .lrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+.zreq .lrow > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--panel); color: var(--ink); font: 400 13.5px/1.35 var(--font-ui); -webkit-font-smoothing: antialiased; overflow: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -76,6 +82,10 @@ svg.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor
 .views button[aria-selected="true"] { color: var(--blueline); border-bottom-color: var(--blueline); }
 .top .grow { flex: 1 1 0; min-width: 0; }
 .top .brk { display: none; }
+.savestate { display: inline-flex; align-items: center; gap: 6px; margin-left: -6px; font-size: 12.5px; color: var(--ink-3); white-space: nowrap; }
+.savestate:empty { display: none; }
+.savestate[data-s="dirty"] { color: var(--warn); font-weight: 600; }
+.savestate[data-s="dirty"]::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--warn-fill); box-shadow: 0 0 0 1px var(--warn); }
 .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; background: var(--panel); }
 .seg button { border: 0; background: none; padding: 3px 9px; cursor: pointer; color: var(--ink-2); min-height: 26px; }
 .seg button + button { border-left: 1px solid var(--rule); }
@@ -87,11 +97,13 @@ svg.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor
 .work[data-view="reports"] { --col-parts: 0px; --col-insp: 0px; }
 .work[data-view="schem"] .parts, .work[data-view="3d"] .parts, .work[data-view="reports"] .parts, .work[data-view="reports"] .insp { display: none; }
 .rail { border-right: 1px solid var(--rule); background: var(--panel); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; overflow-y: auto; }
-.rail button { width: 34px; height: 34px; border: 0; border-radius: 5px; background: none; color: var(--ink-2); cursor: pointer; display: grid; place-items: center; flex: none; }
+.rail button { position: relative; width: 34px; height: 34px; border: 0; border-radius: 5px; background: none; color: var(--ink-2); cursor: pointer; display: grid; place-items: center; flex: none; }
 .rail button:hover { background: var(--panel-2); color: var(--ink); }
 .rail button[aria-pressed="true"] { background: var(--blueline-wash); color: var(--blueline); }
 .rail hr { width: 24px; border: 0; border-top: 1px solid var(--rule); margin: 4px 0; flex: none; }
 .rail svg.ic { width: 20px; height: 20px; }
+.rail .key { position: absolute; right: 2px; bottom: 1px; font: 700 10px/1 var(--font-display); color: var(--ink-3); pointer-events: none; }
+.rail button[aria-pressed="true"] .key { color: var(--blueline); }
 .rail .only-narrow { display: none; }
 
 .parts { border-right: 1px solid var(--rule); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
@@ -112,7 +124,7 @@ svg.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor
 
 .stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--board); position: relative; }
 .optbar { flex: none; display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: 4px 10px; min-height: 36px; background: var(--panel); border-bottom: 1px solid var(--rule); }
-.optbar .hint { color: var(--ink-3); }
+.optbar .hint { color: var(--ink-3); flex: 1 1 12ch; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .optbar label { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); }
 .view { position: relative; flex: 1 1 0; min-height: 0; min-width: 0; overflow: hidden; }
 .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
@@ -300,6 +312,7 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
       <span>Wavebi</span>
     </div>
     <button class="proj" id="btn-proj" type="button" title="Project details"><span id="proj-name">Project</span></button>
+    <span class="savestate" id="save-state" role="status"></span>
     <span class="sep"></span>
     <button class="tbtn" id="btn-file" type="button" aria-haspopup="menu">File</button>
     <button class="tbtn" id="btn-auto" type="button" aria-haspopup="menu">Automate</button>
@@ -876,6 +889,14 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
     f.zones.forEach(function (z) { z.pts.forEach(function (q) { add(q.x, q.y); }); });
     if (x0 === Infinity) { add(0, 0); add(f.w, f.h); }
     p.nodes.forEach(function (n) { if (n.floor === f.id) add(n.x, n.y); });
+    return { x0: x0, y0: y0, x1: x1, y1: y1, w: x1 - x0, h: y1 - y0 };
+  };
+  /* Drawing-sheet extent. A floor without a plan image keeps at least its nominal sheet, so the paper
+     never shrinks around the first walls drawn. Predictions and statistics keep using M.extent. */
+  M.sheetExtent = function (p, f) {
+    var e = M.extent(p, f);
+    if (f.img) return e;
+    var x0 = Math.min(e.x0, 0), y0 = Math.min(e.y0, 0), x1 = Math.max(e.x1, f.w || 0), y1 = Math.max(e.y1, f.h || 0);
     return { x0: x0, y0: y0, x1: x1, y1: y1, w: x1 - x0, h: y1 - y0 };
   };
 
@@ -1493,6 +1514,8 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
   /* Prediction grid for a floor: its coverage zones when drawn, else the whole sheet. */
   P.grid = function (p, floor, res) {
     var inc = floor.zones.filter(function (z) { return z.kind !== 'exclude' && z.pts.length >= 3; });
+    /* areas that only carry their own requirement (critical rooms) do not shrink the floor to themselves */
+    if (inc.length && inc.every(function (z) { return z.pct != null; })) inc = [];
     var exc = floor.zones.filter(function (z) { return z.kind === 'exclude' && z.pts.length >= 3; });
     var x0, y0, x1, y1;
     if (inc.length) {
@@ -1728,6 +1751,22 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
     var both = n ? pass / n : 0;
     return { sys: sysId, area: st.area || 0, sig: st.n ? P.shareAbove(st, sys.kpi.sig) : 0, sinr: sq, both: both,
       target: sys.kpi.pct / 100, pass: n > 0 && both >= sys.kpi.pct / 100, mean: st.mean, p5: st.p5 };
+  };
+
+  /* Share of one coverage area's predicted points that meet every target of a system. */
+  P.zoneCompliance = function (p, pred, sol, sysId, z) {
+    var cm = P.map(p, pred, sol, 'comply', sysId), n = 0, pass = 0, i, j;
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    z.pts.forEach(function (q) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); });
+    var i0 = Math.max(0, Math.floor((x0 - pred.x0) / pred.res)), i1 = Math.min(pred.nx - 1, Math.ceil((x1 - pred.x0) / pred.res));
+    var j0 = Math.max(0, Math.floor((y0 - pred.y0) / pred.res)), j1 = Math.min(pred.ny - 1, Math.ceil((y1 - pred.y0) / pred.res));
+    for (j = j0; j <= j1; j++) for (i = i0; i <= i1; i++) {
+      var v = cm.v[j * pred.nx + i];
+      if (v !== v) continue;
+      if (!U.pointInPoly(pred.x0 + (i + 0.5) * pred.res, pred.y0 + (j + 0.5) * pred.res, z.pts)) continue;
+      n++; if (v === 2) pass++;
+    }
+    return { n: n, share: n ? pass / n : 0, area: n * pred.res * pred.res };
   };
 
   P.valueAt = function (map, pred, x, y) {
@@ -2427,10 +2466,20 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
         rows.push([f.name, s.name, U.area(c.area, u), RF.pilotName(s) + ' ≥ ' + U.num(s.kpi.sig, 0) + ' dBm' + (s.kpi.sinr != null ? ', SINR ≥ ' + U.num(s.kpi.sinr, 0) + ' dB' : ''),
           U.num(c.sig * 100) + '%', c.sinr == null ? '–' : U.num(c.sinr * 100) + '%', U.num(c.both * 100) + '%', U.num(s.kpi.pct, 0) + '%',
           U.num(c.mean), U.num(c.p5), c.pass ? 'Pass' : 'Below target']);
+        f.zones.forEach(function (z) {
+          if (z.kind === 'exclude' || z.pct == null || z.pts.length < 3) return;
+          var zc = P.zoneCompliance(p, pr, sol, s.id, z);
+          if (!zc.n) return;
+          var zok = zc.share * 100 >= z.pct;
+          total++; if (zok) pass++;
+          rows.push([f.name + ' · ' + z.name, s.name, U.area(zc.area, u), rows[rows.length - 1][3], '–', '–', U.num(zc.share * 100) + '%', U.num(z.pct, 0) + '%', '–', '–', zok ? 'Pass' : 'Below target']);
+        });
       });
     });
+    var lmr = p.systems.some(function (s) { return s.tech === 'LMR'; });
     return { id: 'compliance', title: 'Coverage compliance', pass: pass, total: total,
-      note: 'Share of each floor’s coverage area that meets the system targets, from the ' + ({ fs: 'free-space', mwm: 'multi-wall', ld: 'log-distance' })[p.settings.model] + ' prediction.',
+      note: 'Share of each floor’s coverage area, and of each area with its own requirement, that meets the system targets, from the ' + ({ fs: 'free-space', mwm: 'multi-wall', ld: 'log-distance' })[p.settings.model] + ' prediction.' +
+        (lmr ? ' Public-safety rows check downlink coverage only. They are not an NFPA 1225 or IFC 510 compliance check: delivered audio quality, uplink and talk-in are not evaluated.' : ''),
       cols: [{ label: 'Floor' }, { label: 'System' }, { label: 'Area', num: 1 }, { label: 'Targets' }, { label: 'Signal met', num: 1 }, { label: 'Quality met', num: 1 },
         { label: 'Both met', num: 1 }, { label: 'Required', num: 1 }, { label: 'Mean dBm', num: 1 }, { label: '5th pct dBm', num: 1 }, { label: 'Result', status: 1 }],
       rows: rows };
@@ -2527,13 +2576,15 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
   };
 
   /* ---- dialogs ---- */
+  var dlgSeq = 0;
   ui.dialog = function (o) {
     return new Promise(function (resolve) {
       var prev = document.activeElement;
       var body = h('div', { class: 'dlg-body' }, o.body);
       var foot = h('footer');
-      var dlg = h('div', { class: 'dlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title, style: { '--dlg-w': (o.width || 440) + 'px' } }, [
-        h('header', null, [h('h2', { text: o.title }), h('button', { class: 'tbtn icon', type: 'button', 'aria-label': 'Close', html: ui.ic('x'), onclick: function () { close(null); } })]),
+      var tid = 'dlg-t' + (++dlgSeq);
+      var dlg = h('div', { class: 'dlg', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': tid, style: { '--dlg-w': (o.width || 440) + 'px' } }, [
+        h('header', null, [h('h2', { id: tid, text: o.title }), h('button', { class: 'tbtn icon', type: 'button', 'aria-label': 'Close', html: ui.ic('x'), onclick: function () { close(null); } })]),
         body, foot
       ]);
       var scrim = h('div', { class: 'scrim' }, dlg);
@@ -2541,6 +2592,7 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
       function close(v) {
         document.removeEventListener('keydown', onKey, true);
         scrim.remove();
+        behind.forEach(function (el) { el.inert = false; });
         if (prev && prev.focus) { try { prev.focus(); } catch (e) { /* element gone */ } }
         resolve(v);
       }
@@ -2561,6 +2613,9 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
       }
       document.addEventListener('keydown', onKey, true);
       scrim.addEventListener('pointerdown', function (e) { if (e.target === scrim) close(null); });
+      /* everything behind the scrim leaves the tab order and the accessibility tree; toasts stay announced */
+      var behind = Array.prototype.filter.call(document.body.children, function (el) { return !el.inert && el.id !== 'toasts' && el.tagName !== 'SCRIPT'; });
+      behind.forEach(function (el) { el.inert = true; });
       document.body.appendChild(scrim);
       var first = dlg.querySelector('.dlg-body input, .dlg-body select, .dlg-body textarea') || foot.querySelector('.primary') || foot.querySelector('button');
       if (first) first.focus();
@@ -3056,14 +3111,15 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
   PL.sy = function (y) { return (y - PL.view.y) * PL.view.s + PL.ch / 2; };
   PL.wx = function (px) { return (px - PL.cw / 2) / PL.view.s + PL.view.x; };
   PL.wy = function (py) { return (py - PL.ch / 2) / PL.view.s + PL.view.y; };
+  var SHEET_PAD = 2.5, SHEET_BAND = 76, TB_H = 56;   /* sheet margin (m), title strip under the drawing (px), title block height (px) */
   PL.fit = function () {
     var f = A.floorObj();
     if (!f || !PL.cw) { PL.wantFit = true; return; }
     PL.wantFit = false;
-    var e = M.extent(A.p, f), pad = 3;
-    var s = Math.min((PL.cw - 110) / (e.w + 2 * pad), (PL.ch - 90) / (e.h + 2 * pad));
+    var e = M.sheetExtent(A.p, f), pad = SHEET_PAD, band = PL.cw >= 600 && PL.ch >= 320 ? SHEET_BAND : 0;
+    var s = Math.min((PL.cw - 96) / (e.w + 2 * pad), (PL.ch - 36 - band) / (e.h + 2 * pad));
     PL.view.s = U.clamp(s, 0.5, 400);
-    PL.view.x = (e.x0 + e.x1) / 2; PL.view.y = (e.y0 + e.y1) / 2;
+    PL.view.x = (e.x0 + e.x1) / 2; PL.view.y = (e.y0 + e.y1) / 2 + band / (2 * PL.view.s);
     PL.redraw();
     A.emit('zoom');
   };
@@ -3249,12 +3305,25 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
     c.textBaseline = 'bottom'; c.textAlign = 'left'; c.fillText('0', x, y - 8);
     c.textAlign = 'right'; c.fillText(v + ' ' + unit, Math.max(x + w, x + tw + 14), y - 8);
   }
+  /* Title block columns sized to their lettering, so the project, sheet title and date are never cut. */
+  function tbCols(c, f, title) {
+    var p = A.p, fi = M.floorIndex(p, f.id);
+    c.save();
+    c.font = '700 12.5px ' + FONT_D;
+    var a = c.measureText((p.meta.name || 'Untitled').toUpperCase()).width, r1 = c.measureText('RF-' + (101 + fi)).width;
+    c.font = '600 12.5px ' + FONT_D;
+    var b = c.measureText((f.name + (title ? ' · ' + title : '')).toUpperCase()).width, r2 = c.measureText(((p.meta.revision || 'A') + ' · ' + U.today()).toUpperCase()).width;
+    c.restore();
+    var rw = Math.ceil(Math.max(86, r1 + 16, r2 + 16));
+    return { rw: rw, w: Math.ceil(U.clamp(Math.max(a, b) + 16, 180, 460)) + rw };
+  }
+  PL.tbWidth = function (c, f, title) { return tbCols(c, f, title).w; };
   /* Drawing-sheet title block, lettered in capitals as on construction drawings. */
   function drawTitleBlock(c, x, y, w, h, f, title) {
     var p = A.p, fi = M.floorIndex(p, f.id);
     c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 1.2;
     c.beginPath(); c.rect(x, y, w, h); c.fill(); c.stroke();
-    var split = w - 86;
+    var rw = tbCols(c, f, title).rw, split = w - rw;
     c.lineWidth = 0.8; c.beginPath(); c.moveTo(x + split, y); c.lineTo(x + split, y + h); c.moveTo(x, y + h * 0.5); c.lineTo(x + w, y + h * 0.5); c.stroke();
     function cap(t, cx, cy) { c.font = '500 8px ' + FONT_D; c.fillStyle = '#6c7783'; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(t, cx, cy); }
     function val(t, cx, cy, maxw, bold) {
@@ -3263,10 +3332,10 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
       while (s.length > 3 && c.measureText(s).width > maxw) s = s.slice(0, -2);
       c.fillText(s === t.toUpperCase() ? s : s + '…', cx, cy);
     }
-    cap('PROJECT', x + 6, y + 4); val(p.meta.name || 'Untitled', x + 6, y + h * 0.5 - 6, split - 12, true);
-    cap('SHEET TITLE', x + 6, y + h * 0.5 + 4); val(f.name + (title ? ' · ' + title : ''), x + 6, y + h - 6, split - 12);
-    cap('SHEET', x + split + 6, y + 4); val('RF-' + (101 + fi), x + split + 6, y + h * 0.5 - 6, 76, true);
-    cap('REV · DATE', x + split + 6, y + h * 0.5 + 4); val((p.meta.revision || 'A') + ' · ' + U.today(), x + split + 6, y + h - 6, 76);
+    cap('PROJECT', x + 6, y + 4); val(p.meta.name || 'Untitled', x + 6, y + h * 0.5 - 4, split - 12, true);
+    cap('SHEET TITLE', x + 6, y + h * 0.5 + 4); val(f.name + (title ? ' · ' + title : ''), x + 6, y + h - 4, split - 12);
+    cap('SHEET', x + split + 6, y + 4); val('RF-' + (101 + fi), x + split + 6, y + h * 0.5 - 4, rw - 10, true);
+    cap('REV · DATE', x + split + 6, y + h * 0.5 + 4); val((p.meta.revision || 'A') + ' · ' + U.today(), x + split + 6, y + h - 4, rw - 10);
   }
   /* Legend box used on exported sheets. */
   function drawLegend(c, x, y, f, type, sysId) {
@@ -3299,13 +3368,25 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
   }
 
   /* Paint a floor. T = { s, X(), Y(), w, h }; o = { interactive, heat, labels, type, sys, export } */
+  /* Screen rectangle of a floor's sheet: drawing area plus the title strip beneath it. */
+  PL.sheetRect = function (f, T, band, pad) {
+    var e = M.sheetExtent(A.p, f);
+    pad = pad == null ? SHEET_PAD : pad;
+    return { x: T.X(e.x0 - pad), y: T.Y(e.y0 - pad), w: (e.w + 2 * pad) * T.s, h: (e.h + 2 * pad) * T.s + (band || 0) };
+  };
   PL.paint = function (c, T, f, o) {
-    var p = A.p, e = M.extent(p, f), pad = 2.5;
+    var p = A.p, e = M.sheetExtent(p, f), pad = o.pad == null ? SHEET_PAD : o.pad, r = PL.sheetRect(f, T, o.band, pad);
     c.save();
     c.shadowColor = 'rgba(23,32,43,.22)'; c.shadowBlur = o.export ? 0 : 16; c.shadowOffsetY = o.export ? 0 : 3;
     c.fillStyle = '#fff';
-    c.fillRect(T.X(e.x0 - pad), T.Y(e.y0 - pad), (e.w + 2 * pad) * T.s, (e.h + 2 * pad) * T.s);
+    c.fillRect(r.x, r.y, r.w, r.h);
     c.restore();
+    if (o.frame) {
+      /* drawing border, as on a construction sheet: the title block closes its lower right corner */
+      var ins = Math.max(3, Math.min(9, pad * T.s * 0.45));
+      c.strokeStyle = INK; c.lineWidth = 1.4;
+      c.strokeRect(Math.round(r.x + ins) + 0.5, Math.round(r.y + ins) + 0.5, Math.round(r.w - 2 * ins) - 1, Math.round(r.h - 2 * ins) - 1);
+    }
     var im = PL.image(f);
     if (im) { c.globalAlpha = f.img.opacity == null ? 1 : f.img.opacity; c.drawImage(im, T.X(f.img.x), T.Y(f.img.y), f.img.w / f.img.ppm * T.s, f.img.h / f.img.ppm * T.s); c.globalAlpha = 1; }
     if (o.heat) {
@@ -3334,28 +3415,38 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
     ctx.clearRect(0, 0, PL.cw, PL.ch);
     if (!f) return;
     var v = PL.view, T = { s: v.s, X: PL.sx, Y: PL.sy, w: PL.cw, h: PL.ch };
-    PL.paint(ctx, T, f, { interactive: true, heat: A.map.on, labels: A.labels });
+    PL.paint(ctx, T, f, { interactive: true, heat: A.map.on, labels: A.labels, frame: true, band: PL.cw >= 600 && PL.ch >= 320 ? SHEET_BAND : 0 });
     if (W.tools && W.tools.paint) W.tools.paint(ctx, T, f);
-    drawScaleBar(ctx, T, 22, PL.ch - 20);
-    if (A.map.on && window.innerWidth <= 820) drawLegendStrip(ctx, 12, PL.ch - 58, f);
-    if (PL.cw >= 600 && PL.ch >= 320) drawTitleBlock(ctx, PL.cw - 282, PL.ch - 62, 270, 50, f, A.map.on ? A.mapTitle() : 'Layout');
+    var full = PL.cw >= 600 && PL.ch >= 320, narrow = window.innerWidth <= 820;
+    var title = A.map.on ? A.mapTitle() : 'Layout', tw = Math.min(PL.tbWidth(ctx, f, title), PL.cw - 24);
+    var r = PL.sheetRect(f, T, full ? SHEET_BAND : 0), ins = Math.max(3, Math.min(9, SHEET_PAD * T.s * 0.45));
+    /* the scale bar and title block ride on the sheet's title strip, and stay in view when the sheet is panned off */
+    var roomy = full && !narrow && r.w >= tw + 190;
+    if (roomy) drawScaleBar(ctx, T, U.clamp(r.x + ins + 16, 22, PL.cw - tw - 170), U.clamp(r.y + r.h - ins - 14, 60, PL.ch - 20));
+    else drawScaleBar(ctx, T, 22, PL.ch - 20);
+    if (A.map.on && narrow) drawLegendStrip(ctx, 12, PL.ch - 58, f);
+    if (full) {
+      var tx = U.clamp(Math.round(r.x + r.w - ins - tw) + 0.5, 12, PL.cw - 12 - tw), ty = U.clamp(Math.round(r.y + r.h - ins - TB_H) + 0.5, 12, PL.ch - 12 - TB_H);
+      drawTitleBlock(ctx, tx, ty, tw, TB_H, f, title);
+    }
   }
 
   /* Render a floor to its own canvas for exports and reports. */
   PL.sheet = function (floorId, o) {
     o = o || {};
-    var f = M.floor(A.p, floorId), e = M.extent(A.p, f), pad = 3;
-    var W0 = o.width || 1600, s = W0 / (e.w + 2 * pad), H0 = Math.round((e.h + 2 * pad) * s) + 74;
+    var f = M.floor(A.p, floorId), e = M.sheetExtent(A.p, f), pad = 3, band = 84;
+    var W0 = o.width || 1600, s = W0 / (e.w + 2 * pad), H0 = Math.round((e.h + 2 * pad) * s) + band;
     var can = document.createElement('canvas');
     can.width = W0; can.height = H0;
     var c = can.getContext('2d');
     c.fillStyle = '#fff'; c.fillRect(0, 0, W0, H0);
     var T = { s: s, w: W0, h: H0, X: function (x) { return (x - e.x0 + pad) * s; }, Y: function (y) { return (y - e.y0 + pad) * s; } };
     var heatOn = o.heat !== false && !!A.preds[floorId];
-    PL.paint(c, T, f, { interactive: false, heat: heatOn, labels: true, type: o.type, sys: o.sys, export: true, opacity: 0.7 });
-    drawScaleBar(c, T, 22, H0 - 20);
-    drawTitleBlock(c, W0 - 286, H0 - 62, 274, 50, f, heatOn ? A.mapTitle(o.type, o.sys) : 'Layout');
-    if (heatOn) drawLegend(c, W0 - 12, 12, f, o.type, o.sys);
+    PL.paint(c, T, f, { interactive: false, heat: heatOn, labels: true, type: o.type, sys: o.sys, export: true, opacity: 0.7, frame: true, pad: pad, band: band });
+    var ttl = heatOn ? A.mapTitle(o.type, o.sys) : 'Layout', ins = Math.max(3, Math.min(9, pad * s * 0.45)), tw = PL.tbWidth(c, f, ttl);
+    drawScaleBar(c, T, ins + 20, H0 - ins - 16);
+    drawTitleBlock(c, Math.round(W0 - ins - tw) + 0.5, Math.round(H0 - ins - TB_H) - 0.5, tw, TB_H, f, ttl);
+    if (heatOn) drawLegend(c, W0 - ins - 10, ins + 10, f, o.type, o.sys);
     return can;
   };
   PL.halo = halo; PL.poly = poly; PL.FONT = FONT; PL.FONT_D = FONT_D;
@@ -3372,11 +3463,11 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
   var HINT = {
     select: 'Click to select, drag to move, drag empty space to box-select. Scroll to zoom, right-drag to pan.',
     pan: 'Drag to move around the sheet.',
-    wall: 'Click to place wall corners. Double-click or press Enter to finish the run.',
+    wall: 'Click to place wall corners, or type a length and press Enter. Double-click or Enter to finish the run.',
     room: 'Drag from one corner of the room to the opposite corner.',
-    zone: 'Click around the outline. Double-click or press Enter to close it.',
+    zone: 'Click around the outline, or type a length and press Enter. Double-click or Enter to close it.',
     place: 'Click the plan to place the part. Press Esc when done.',
-    cable: 'Click a device, click to add bends, then click the next device. Change floor part-way to run a riser.',
+    cable: 'Click a device, click (or type a length) to add bends, then click the next device. Change floor part-way to run a riser.',
     measure: 'Click two points to measure between them.',
     scale: 'Click two points on the plan that are a known distance apart.'
   };
@@ -3393,7 +3484,7 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
     cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     window.addEventListener('keydown', key);
     window.addEventListener('keyup', function (e) { if (e.key === ' ') { space = false; cursor(); } });
-    A.on('tool', function () { st.draft = null; st.measure = null; cursor(); rail(); optbar(); PL.redraw(); });
+    A.on('tool', function () { st.draft = null; st.measure = null; st.len = ''; cursor(); rail(); optbar(); PL.redraw(); });
     A.on('view', function () { optbar(); });
     A.on('project', function () { st.draft = null; optbar(); });
     A.on('change', function (d) { if (!(d && d.live)) optbar(); });
@@ -3409,8 +3500,11 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
     el.appendChild(h('button', { type: 'button', class: 'only-narrow', title: 'Parts library', 'aria-label': 'Parts library', html: ui.ic('parts'), onclick: function () { var p = ui.$('parts'); p.dataset.open = p.dataset.open === '1' ? '0' : '1'; } }));
     TOOLS.forEach(function (t) {
       if (!t) { el.appendChild(h('hr')); return; }
-      el.appendChild(h('button', { type: 'button', title: t[1], 'aria-label': t[1], 'aria-pressed': A.tool === t[0] ? 'true' : 'false', html: ui.ic(t[0]),
-        onclick: function () { if (A.view !== 'plan') A.setView('plan'); A.setTool(t[0]); } }));
+      var kk = /\((\w)\)$/.exec(t[1]), at = { type: 'button', title: t[1], 'aria-label': t[1], 'aria-pressed': A.tool === t[0] ? 'true' : 'false',
+        html: ui.ic(t[0]) + (kk ? '<span class="key" aria-hidden="true">' + kk[1] + '</span>' : ''),
+        onclick: function () { if (A.view !== 'plan') A.setView('plan'); A.setTool(t[0]); } };
+      if (kk) at['aria-keyshortcuts'] = kk[1];
+      el.appendChild(h('button', at));
     });
   }
   function optbar() {
@@ -3435,7 +3529,7 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
     } else if (A.tool === 'select') {
       el.appendChild(ui.check({ id: 'opt-labels', label: 'Labels', value: A.labels, onchange: function (v) { A.labels = v; PL.redraw(); } }));
     }
-    el.appendChild(h('span', { class: 'hint', text: HINT[A.tool] || '' }));
+    el.appendChild(h('span', { class: 'hint', text: HINT[A.tool] || '', title: HINT[A.tool] || '' }));
   }
   T.optbar = optbar;
   function zoomButtons() {
@@ -3569,6 +3663,7 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
     }
     if (e.button !== 0) return;
     var s;
+    st.len = '';
     switch (A.tool) {
       case 'select':
         if (hv && (hv.end || hv.pt != null)) { drag = { type: 'handle', hv: hv, moved: false }; return; }
@@ -3753,7 +3848,7 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
 
   function finishDraft() {
     var d = st.draft;
-    st.draft = null;
+    st.draft = null; st.len = '';
     if (d && d.type === 'zone') {
       /* a double-click adds its point twice */
       var pts = d.pts.filter(function (q, i) { return !i || U.dist(q.x, q.y, d.pts[i - 1].x, d.pts[i - 1].y) > 0.05; });
@@ -3856,6 +3951,7 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
     if (mod && k === 's') { e.preventDefault(); W.io.saveProject(); return; }
     if (mod && k === 'd' && A.view === 'plan') { e.preventDefault(); duplicate(); return; }
     if (mod || A.view !== 'plan') return;
+    if (typedLength(e)) return;
     var f = A.floorObj(), i = M.floorIndex(A.p, A.floor);
     switch (k) {
       case 'v': A.setTool('select'); break;
@@ -3872,7 +3968,7 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
       case ' ': space = true; cursor(); e.preventDefault(); break;
       case 'enter': if (st.draft) finishDraft(); break;
       case 'escape':
-        if (st.draft || st.measure) { st.draft = null; st.measure = null; PL.redraw(); }
+        if (st.draft || st.measure) { st.draft = null; st.measure = null; st.len = ''; PL.redraw(); }
         else if (A.tool !== 'select') A.setTool('select');
         else A.select([]);
         break;
@@ -3889,6 +3985,69 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
         ns.forEach(function (n) { n.x = U.round(n.x + dx, 3); n.y = U.round(n.y + dy, 3); });
         A.commit(); e.preventDefault(); break;
     }
+  }
+
+  /* ---------- typed lengths while drawing ----------
+     Digits typed during a wall, area or cable run go into a length box at the cursor. Enter places a
+     segment of exactly that length toward the cursor; "<45" (or Tab, then 45) sets the angle instead,
+     0° pointing right and counter-clockwise positive. Feet accept 24, 24.5, 24'6" or "24 6". */
+  function draftAnchor() {
+    var d = st.draft, f = A.floorObj();
+    if (!d || !f) return null;
+    if (d.type === 'wall') return d.last;
+    if (d.type === 'zone') return d.pts[d.pts.length - 1] || null;
+    if (d.type === 'cable') {
+      if (d.pts.length) return d.pts[d.pts.length - 1];
+      var n = M.node(A.p, d.from);
+      return n && n.floor === f.id ? n : null;
+    }
+    return null;
+  }
+  function parseTyped(txt) {
+    var parts = txt.split('<'), u = A.unit(), t = parts[0].trim(), L = NaN, ang = null, m;
+    var num = '(\\d*\\.?\\d+)';
+    if (u === 'ft') {
+      if ((m = new RegExp('^' + num + "\\s*'\\s*(?:" + num + '\\s*"?)?$').exec(t))) L = parseFloat(m[1]) + (m[2] ? parseFloat(m[2]) / 12 : 0);
+      else if ((m = new RegExp('^' + num + '\\s*"$').exec(t))) L = parseFloat(m[1]) / 12;
+      else if ((m = new RegExp('^' + num + '\\s+' + num + '$').exec(t))) L = parseFloat(m[1]) + parseFloat(m[2]) / 12;
+      else if (new RegExp('^' + num + '$').test(t)) L = parseFloat(t);
+    } else if (new RegExp('^' + num + '$').test(t)) L = parseFloat(t);
+    if (parts.length > 2) return null;
+    if (parts.length > 1 && parts[1].trim() !== '') { ang = parseFloat(parts[1]); if (!isFinite(ang)) return null; }
+    if (!(L > 0)) return null;
+    return { m: U.fromUnit(L, u), ang: ang };
+  }
+  function typedTarget() {
+    var a = draftAnchor(), d = st.draft, q = st.len ? parseTyped(st.len) : null;
+    if (!a || !q) return null;
+    var ux, uy;
+    if (q.ang != null) { var r = q.ang * Math.PI / 180; ux = Math.cos(r); uy = -Math.sin(r); }
+    else {
+      var c = d.cur || a, dx = c.x - a.x, dy = c.y - a.y, l = Math.sqrt(dx * dx + dy * dy);
+      if (l < 1e-6) { ux = 1; uy = 0; } else { ux = dx / l; uy = dy / l; }
+    }
+    return { x: U.round(a.x + ux * q.m, 3), y: U.round(a.y + uy * q.m, 3) };
+  }
+  function typedLength(e) {
+    var d = st.draft;
+    if (!d || !/^(wall|zone|cable)$/.test(d.type) || !draftAnchor()) { st.len = ''; return false; }
+    var k = e.key, buf = st.len || '';
+    if (/^[0-9.'"<]$/.test(k) || (k === ' ' && buf)) st.len = (buf + k).slice(0, 24);
+    else if (k === 'Tab' && buf) { if (buf.indexOf('<') < 0) st.len = buf + '<'; }
+    else if (k === 'Backspace' && buf) st.len = buf.slice(0, -1);
+    else if (k === 'Escape' && buf) st.len = '';
+    else if (k === 'Enter' && buf) {
+      var t = typedTarget();
+      if (!t) ui.toast(A.unit() === 'ft' ? 'Type a length such as 24, 24.5 or 24\'6", then press Enter. Add <45 for an angle.' : 'Type a length such as 7.5, then press Enter. Add <45 for an angle.');
+      else {
+        var p = A.p, f = A.floorObj();
+        if (d.type === 'wall') { M.addWall(p, f, d.last.x, d.last.y, t.x, t.y, A.wallMat); d.last = t; d.cur = t; st.len = ''; A.commit(); }
+        else { d.pts.push(t); d.cur = t; st.len = ''; }
+      }
+    } else return false;
+    e.preventDefault();
+    PL.redraw();
+    return true;
   }
 
   /* Copy the selected devices beside the originals, uncabled. */
@@ -3959,7 +4118,7 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
       c.strokeStyle = S.BLUE; c.lineWidth = Math.max(1.5, mat.w * 0.8);
       c.beginPath(); c.moveTo(T2.X(d.last.x), T2.Y(d.last.y)); c.lineTo(T2.X(d.cur.x), T2.Y(d.cur.y)); c.stroke();
       PL.handle(c, T2.X(d.last.x), T2.Y(d.last.y)); PL.handle(c, T2.X(d.cur.x), T2.Y(d.cur.y), true);
-      lenLabel(c, T2, d.last, d.cur);
+      if (!st.len) lenLabel(c, T2, d.last, d.cur);
     } else if (d && d.type === 'room') {
       c.strokeStyle = S.BLUE; c.lineWidth = 2;
       c.strokeRect(T2.X(Math.min(d.a.x, d.b.x)), T2.Y(Math.min(d.a.y, d.b.y)), Math.abs(d.b.x - d.a.x) * T2.s, Math.abs(d.b.y - d.a.y) * T2.s);
@@ -3984,6 +4143,28 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
         var lp = path[path.length - 1];
         PL.halo(c, A.len(len), T2.X(lp.x) + 10, T2.Y(lp.y) - 8, S.BLUE);
       }
+    }
+    if (d && st.len) {
+      var ta = draftAnchor(), tt = typedTarget();
+      if (ta && tt) {
+        c.strokeStyle = S.BLUE; c.lineWidth = 1.5; c.setLineDash([3, 3]);
+        c.beginPath(); c.moveTo(T2.X(ta.x), T2.Y(ta.y)); c.lineTo(T2.X(tt.x), T2.Y(tt.y)); c.stroke(); c.setLineDash([]);
+        PL.handle(c, T2.X(tt.x), T2.Y(tt.y), true);
+      }
+      var ref = tt || d.cur || ta, bx = T2.X(ref.x) + 14, by = T2.Y(ref.y) + 12;
+      c.font = '600 13px ' + PL.FONT;
+      var vw = c.measureText(st.len).width;
+      c.font = '500 12px ' + PL.FONT;
+      var cw0 = c.measureText('Length').width, hint = tt ? 'Enter to place' : 'Not a length yet', hw = c.measureText(hint).width;
+      var bw = Math.max(cw0 + vw + 34, hw + 16), bh = 44;
+      bx = Math.min(bx, T2.w - bw - 8); by = Math.min(by, T2.h - bh - 8);
+      c.fillStyle = '#fff'; c.strokeStyle = tt ? S.BLUE : '#b72c2b'; c.lineWidth = 1.5;
+      c.beginPath(); c.rect(bx + 0.5, by + 0.5, bw, bh); c.fill(); c.stroke();
+      c.textAlign = 'left'; c.textBaseline = 'middle';
+      c.fillStyle = '#4a5663'; c.fillText('Length', bx + 8, by + 14);
+      c.font = '600 13px ' + PL.FONT; c.fillStyle = '#17202b'; c.fillText(st.len, bx + 16 + cw0, by + 14);
+      var cx = bx + 17 + cw0 + vw; c.strokeStyle = '#17202b'; c.lineWidth = 1; c.beginPath(); c.moveTo(cx + 0.5, by + 6); c.lineTo(cx + 0.5, by + 22); c.stroke();
+      c.font = '500 12px ' + PL.FONT; c.fillStyle = tt ? '#4a5663' : '#b72c2b'; c.fillText(hint, bx + 8, by + 32);
     }
     if (st.measure) {
       var ms = st.measure;
@@ -4338,21 +4519,88 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
     body.appendChild(ui.sec(z.name, [
       ui.field('Name', ui.text({ value: z.name, onchange: commit(function (v) { if (v) z.name = v; }) })),
       ui.field('Kind', ui.select({ options: [['area', 'Coverage area'], ['exclude', 'Excluded area']], value: z.kind, onchange: commit(function (v) { z.kind = v; }) })),
-      ui.field('Area', h('span', { class: 'num', text: U.area(U.polyArea(z.pts), A.unit()) }))
-    ], h('span', { class: 'kind', text: 'Area' })));
-    body.appendChild(h('p', { class: 'note', text: z.kind === 'exclude' ? 'Predictions and coverage statistics skip this area.' : 'Predictions and coverage statistics are limited to the coverage areas on a floor. Without one, the whole sheet is used.' }));
+      ui.field('Area', h('span', { class: 'num', text: U.area(U.polyArea(z.pts), A.unit()) })),
+      z.kind === 'exclude' ? null : (function () {
+        var el = ui.num({ value: z.pct, min: 1, max: 100, step: 1, nullable: true, onchange: commit(function (v) { if (v == null) delete z.pct; else z.pct = v; }) });
+        el.placeholder = 'System target';
+        return ui.field('Coverage required', el, '%');
+      })(),
+      z.kind === 'exclude' ? null : h('div', { class: 'btns' }, [
+        z.pct !== 99 ? ui.btn('Mark as critical area (99%)', function () { z.pct = 99; A.commit(); }) : null,
+        z.pct != null ? ui.btn('Use the system target', function () { delete z.pct; A.commit(); }) : null
+      ])
+    ], h('span', { class: 'kind', text: z.pct != null ? 'Area · own requirement' : 'Area' })));
+    body.appendChild(h('p', { class: 'note', text: z.kind === 'exclude' ? 'Predictions and coverage statistics skip this area.' : 'Predictions and coverage statistics are limited to the coverage areas on a floor. Without one, the whole sheet is used. An area with its own requirement, such as a fire command centre, stairwell or pump room at 99%, is also checked on its own in the compliance report. It does not narrow the floor unless ordinary coverage areas are drawn too.' }));
     body.appendChild(h('div', { class: 'btns' }, [delBtn('Delete area')]));
   }
 
   function multiPanel() {
-    var cnt = {};
+    var p = A.p, cnt = {};
     A.sel.forEach(function (s) { cnt[s.k] = (cnt[s.k] || 0) + 1; });
     var names = { node: 'devices', cable: 'cables', wall: 'walls', zone: 'areas' };
+    var ns = A.selOf('node').map(function (id) { return M.node(p, id); }).filter(Boolean);
     body.appendChild(ui.sec(A.sel.length + ' items selected', [
       h('dl', { class: 'kv' }, Object.keys(cnt).map(function (k) { return [h('dt', { text: names[k] }), h('dd', { text: String(cnt[k]) })]; })),
-      h('p', { class: 'note', text: 'Drag to move them together, or use the arrow keys to nudge devices.' }),
-      h('div', { class: 'btns' }, [delBtn('Delete selection')])
+      h('p', { class: 'note', text: 'Drag to move them together, or use the arrow keys to nudge devices.' })
     ]));
+    if (ns.length >= 2) devicesPanel(ns);
+    body.appendChild(h('div', { class: 'btns' }, [delBtn('Delete selection')]));
+  }
+  /* A number field over several values: blank with "Mixed" until a value is typed for all of them. */
+  function mixedNum(vals, o, apply) {
+    var mixed = vals.some(function (v) { return Math.abs(v - vals[0]) > 1e-9; });
+    var el = ui.num({ value: mixed ? null : vals[0], min: o.min, max: o.max, step: o.step, onchange: function (v) { apply(v); A.commit(); } });
+    if (mixed) el.placeholder = 'Mixed';
+    return el;
+  }
+  /* Shared fields for several devices at once, e.g. the antennas Auto-place just added. */
+  function devicesPanel(ns) {
+    var p = A.p, u = A.unit(), parts = ns.map(function (n) { return M.part(p, n.part); }), k0 = parts[0], kids = [];
+    function cls(x) { return x && x.kind === k0.kind && !!x.radiates === !!k0.radiates && !!x.optical === !!k0.optical; }
+    var sameClass = !!k0 && parts.every(cls);
+    if (sameClass) {
+      var mixedPart = ns.some(function (n) { return n.part !== ns[0].part; });
+      var opts = M.allParts(p).filter(cls).map(function (x) { return [x.id, x.name]; });
+      if (mixedPart) opts.unshift(['', 'Mixed']);
+      kids.push(ui.field('Part', ui.select({ options: opts, value: mixedPart ? '' : ns[0].part, onchange: function (v) {
+        if (!v) return;
+        var np = M.part(p, v), pc = C.ports(np).length, cut = 0;
+        ns.forEach(function (n) {
+          p.cables.filter(function (c) { return (c.a.n === n.id && c.a.p >= pc) || (c.b.n === n.id && c.b.p >= pc); }).forEach(function (c) { M.removeCable(p, c.id); cut++; });
+          n.part = v;
+          if (np.kind === 'amp') n.pOut = np.pOut;
+          if (np.kind === 'bda') { n.gDL = U.clamp(n.gDL != null ? n.gDL : np.gDL, np.gMin, np.gMax); n.gUL = U.clamp(n.gUL != null ? n.gUL : np.gUL, np.gMin, np.gMax); }
+        });
+        A.commit();
+        if (cut) ui.toast('Removed ' + cut + (cut === 1 ? ' cable' : ' cables') + ' from ports the new part does not have.', { ms: 7000, action: { label: 'Undo', run: A.undo } });
+      } })));
+    }
+    kids.push(ui.field('Mount height', mixedNum(ns.map(function (n) { return U.round(U.toUnit(n.z, u), 2); }), { min: 0, step: 'any' }, function (v) { ns.forEach(function (n) { n.z = Math.max(0, U.fromUnit(v, u)); }); }), u));
+    if (parts.every(function (x) { return x && x.pat === 'dir'; })) {
+      kids.push(ui.field('Azimuth', mixedNum(ns.map(function (n) { return n.az || 0; }), { min: 0, max: 359, step: 1 }, function (v) { ns.forEach(function (n) { n.az = Math.round(v); }); }), '°'));
+      kids.push(ui.field('Downtilt', mixedNum(ns.map(function (n) { return n.tilt || 0; }), { min: -20, max: 90, step: 1 }, function (v) { ns.forEach(function (n) { n.tilt = v; }); }), '°'));
+    }
+    var pre0 = ns[0].tag.replace(/[-\s]*\d+$/, ''), same = ns.every(function (n) { return n.tag.replace(/[-\s]*\d+$/, '') === pre0; });
+    var pre = ui.text({ value: same ? pre0 : '', placeholder: 'e.g. ANT-L2', max: 16 });
+    kids.push(ui.field('Tag prefix', pre));
+    kids.push(h('div', { class: 'btns' }, [ui.btn('Renumber tags', function () {
+      var px = pre.value.trim().replace(/[-\s]+$/, '');
+      if (!px) { ui.toast('Type a tag prefix first.'); pre.focus(); return; }
+      var ids = {}, max = 0;
+      ns.forEach(function (n) { ids[n.id] = 1; });
+      p.nodes.forEach(function (n) {
+        if (ids[n.id] || n.tag.indexOf(px + '-') !== 0) return;
+        var k = parseInt(n.tag.slice(px.length + 1), 10);
+        if (isFinite(k) && k > max) max = k;
+      });
+      var order = ns.slice().sort(function (a, b) { return (M.floorIndex(p, a.floor) - M.floorIndex(p, b.floor)) || (Math.round(a.y) - Math.round(b.y)) || (a.x - b.x); });
+      order.forEach(function (n, i) { n.tag = px + '-' + U.pad2(max + i + 1); });
+      p.seq[px] = Math.max(p.seq[px] || 0, max + order.length);
+      A.commit();
+      ui.toast('Renumbered ' + order.length + ' devices ' + order[0].tag + ' to ' + order[order.length - 1].tag + '.');
+    })]));
+    kids.push(h('p', { class: 'note', text: 'Renumbers in plan order: floor by floor, then top to bottom and left to right. Numbers already used by other devices are skipped.' }));
+    body.appendChild(ui.sec(ns.length + ' devices', kids, h('span', { class: 'kind', text: sameClass ? (k0.label || C.kindName[k0.kind]) : 'Mixed kinds' })));
   }
 
   /* ================= Map ================= */
@@ -4399,6 +4647,17 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
     } else if (map.type === 'server') { big = String(map.classes.length); cap = map.classes.length === 1 ? 'cell serves this floor' : 'cells serve this floor'; }
     else if (map.type === 'overlap') { var one = rows[1] ? rows[1].share : 0; big = U.num(one * 100) + '%'; cap = 'of the area has one clear server (no other within ' + (p.settings.overlapDb || 6) + ' dB)'; }
     kids.push(h('div', { class: 'stat' }, [h('div', { style: { display: 'flex', 'align-items': 'center', gap: '10px', 'flex-wrap': 'wrap' } }, [h('span', { class: 'big', text: big }), pill]), h('span', { class: 'cap', text: cap })]));
+    if (pill && sys.tech === 'LMR') kids.push(h('p', { class: 'note caveat', text: 'Downlink coverage only. This is not an NFPA 1225 or IFC 510 compliance check: delivered audio quality, uplink and talk-in are not evaluated. Mark critical areas on the plan to check them at 99%.' }));
+    if (pill) {
+      var fz = (A.floorObj() || { zones: [] }).zones.filter(function (z) { return z.kind !== 'exclude' && z.pct != null && z.pts.length >= 3; });
+      var zrows = fz.map(function (z) {
+        var zc = P.zoneCompliance(p, pred, A.sol, sys.id, z);
+        if (!zc.n) return null;
+        var ok = zc.share * 100 >= z.pct;
+        return h('div', { class: 'lrow' }, [h('span', { text: z.name }), h('span', { class: 'v', text: U.num(zc.share * 100) + '%' }), ui.pill(ok ? 'pass' : 'fail', (ok ? 'Meets ' : 'Below ') + z.pct + '%')]);
+      }).filter(Boolean);
+      if (zrows.length) kids.push(h('div', { class: 'zreq' }, [h('h4', { text: 'Areas with their own requirement' })].concat(zrows)));
+    }
     kids.push(h('div', { class: 'segbar', role: 'img', 'aria-label': 'Area share by class' }, rows.filter(function (r) { return r.share > 0.0005; }).map(function (r) { return h('i', { style: { background: r.color, flex: r.share + ' 1 0' }, title: r.label + ': ' + U.num(r.share * 100) + '%' }); })));
     kids.push(h('div', { class: 'legend' }, rows.map(function (r) {
       var tgt = map.type === 'signal' && r.lo === sys.kpi.sig;
@@ -4508,6 +4767,11 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
         s.tech === 'NR' ? ui.field('Subcarrier spacing', ui.select({ options: [[15, '15 kHz'], [30, '30 kHz'], [60, '60 kHz']], value: s.scs, onchange: commit(function (v) { s.scs = parseInt(v, 10); }) })) : null,
         (s.tech === 'LTE' || s.tech === 'NR' || s.tech === 'WIFI') ? ui.field('MIMO layers', ui.select({ options: [[1, '1 (SISO)'], [2, '2'], [4, '4']], value: s.layers || 1, onchange: commit(function (v) { s.layers = parseInt(v, 10); }) })) : null,
         ui.check({ label: 'TDD band', value: s.tdd, onchange: commit(function (v) { s.tdd = v; }) }),
+        s.tech === 'LMR' ? h('div', { class: 'btns' }, [ui.btn('Use public-safety targets', function () {
+          s.kpi = { sig: -95, sinr: C.tech.LMR.kpi.sinr, pct: 95 }; A.commit();
+          ui.toast('General areas now need 95% at −95 dBm. Select each critical room’s coverage area and mark it critical (99%).', { ms: 9000 });
+        })]) : null,
+        s.tech === 'LMR' ? h('p', { class: 'note', text: 'Codes differ by jurisdiction: IFC 510 commonly asks for 95% of general areas and 99% of critical areas, NFPA 1225 for 90% and 99%. Check the local amendment. Wavebi checks downlink coverage only.' }) : null,
         h('dl', { class: 'kv' }, [h('dt', null, RF.pilotName(s) + ' below carrier power'), h('dd', null, U.num(RF.pilotOffset(s)) + ' dB'),
           h('dt', null, 'Noise in the pilot bandwidth'), h('dd', null, U.num(RF.noise(s, p.settings.ueNF)) + ' dBm'), h('dt', null, 'Sources using it'), h('dd', null, String(used))]),
         h('div', { class: 'btns' }, [ui.btn('Remove system', function () {
@@ -5275,7 +5539,7 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
         tile(String(ants), ants === 1 ? 'antenna' : 'antennas'),
         tile(U.thousands(U.toUnit(len, u), 0) + ' ' + u, 'cable in ' + p.cables.length + ' runs'),
         tile(U.money(eq.total, 0), 'equipment at library prices'),
-        tile(allFresh ? cp.pass + ' of ' + cp.total : '…', allFresh ? 'floor and system pairs meet their coverage target' : 'working out coverage on every floor',
+        tile(allFresh ? cp.pass + ' of ' + cp.total : '…', allFresh ? 'coverage checks meet their target' + (p.systems.some(function (q) { return q.tech === 'LMR'; }) ? '; public safety is downlink coverage only' : '') : 'working out coverage on every floor',
           allFresh && cp.total ? (cp.pass === cp.total ? ui.pill('pass', 'All pass') : ui.pill('fail', (cp.total - cp.pass) + ' below target')) : null),
         tile(String(errs + warns), 'design ' + (errs + warns === 1 ? 'issue' : 'issues'), errs ? ui.pill('fail', errs + (errs === 1 ? ' error' : ' errors')) : warns ? ui.pill('warn', warns + (warns === 1 ? ' warning' : ' warnings')) : ui.pill('pass', 'Clean'))
       ]),
@@ -5374,7 +5638,7 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
 
   /* ---------- projects ---------- */
   IO.saveProject = function () {
-    IO.save(slug(A.p.meta.name) + '.wavebi.json', IO.serialize()).then(function (ok) { if (ok) { A.dirty = false; ui.toast('Saved ' + slug(A.p.meta.name) + '.wavebi.json'); } });
+    IO.save(slug(A.p.meta.name) + '.wavebi.json', IO.serialize()).then(function (ok) { if (ok) { A.dirty = false; A.savedAt = new Date(); A.emit('savestate'); ui.toast('Saved ' + slug(A.p.meta.name) + '.wavebi.json'); } });
   };
   IO.openProject = function () { ui.$('file-project').click(); };
   IO.readProject = function (file) {
@@ -5403,7 +5667,8 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
         var ps = C.systemPresets.filter(function (s) { return s.key === v.sys; })[0];
         if (ps) M.addSystem(p, ps);
         A.load(p);
-        A.dirty = true;
+        A.dirty = true; A.savedAt = null;
+        A.setTab('props'); A.emit('savestate');
         ui.toast('Start by importing a floor plan, or draw walls with the wall tool.', { ms: 7000, action: { label: 'Import a plan', run: IO.pickPlan } });
       });
     });
@@ -5599,6 +5864,7 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
     });
     ['project', 'change', 'units'].forEach(function (e) { A.on(e, function (d) { if (!(d && d.live)) top(); }); });
     ['project', 'change', 'floor'].forEach(function (e) { A.on(e, function (d) { if (!(d && d.live)) floors(); }); });
+    A.on('savestate', top);
     A.on('view', views);
     A.on('zoom', zoom);
     A.on('busy', busy);
@@ -5609,6 +5875,10 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
     var p = A.p;
     if (!p) return;
     ui.$('proj-name').textContent = p.meta.name || 'Untitled project';
+    var ss = ui.$('save-state');
+    if (A.dirty) { ss.dataset.s = 'dirty'; ss.textContent = 'Unsaved'; ss.title = 'Changes since the last save are kept only in this browser. Press Ctrl+S to save a project file.'; }
+    else if (A.savedAt) { ss.dataset.s = 'saved'; ss.textContent = 'Saved ' + U.pad2(A.savedAt.getHours()) + ':' + U.pad2(A.savedAt.getMinutes()); ss.title = 'Saved to a project file. Later changes show as Unsaved.'; }
+    else { ss.dataset.s = ''; ss.textContent = ''; ss.title = ''; }
     ui.$('btn-undo').disabled = !A.undoStack.length;
     ui.$('btn-redo').disabled = !A.redoStack.length;
     Array.prototype.forEach.call(ui.$('units').children, function (b) { b.setAttribute('aria-pressed', b.dataset.u === p.settings.units ? 'true' : 'false'); });
@@ -5882,7 +6152,11 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
       var parts = ui.$('parts');
       if (parts.dataset.open === '1' && !parts.contains(e.target) && !ui.$('rail').contains(e.target)) parts.dataset.open = '0';
     });
-    window.addEventListener('beforeunload', function () { W.io.saveDraft(); });
+    window.addEventListener('beforeunload', function (e) {
+      W.io.saveDraft();
+      /* standalone pages also ask before closing with unsaved work; hosted pages restore their snapshot instead */
+      if (A.dirty && !(window.claude && window.claude.hot)) { e.preventDefault(); e.returnValue = ''; }
+    });
   }
   function open(p, o) { A.load(p, o); }
 
@@ -5894,7 +6168,7 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
       booted = true;
       open(p, o);
       initAll();
-      if (msg) ui.toast(msg, { ms: 6500, action: { label: 'Open the sample', run: W.io.sample } });
+      if (msg) ui.toast(msg, { ms: 6500, action: { label: 'Start a new project', run: W.io.newProject } });
       if (hot && hot.snapshot) {
         try {
           hot.snapshot(function () {
@@ -5906,13 +6180,13 @@ table.rep td .pill.pass { color: #0a6f0a; } table.rep td .pill.fail { color: #b7
       }
     }
     if (data && data.project) {
-      try { var p0 = M.parse(data.project); boot(p0, { floorIndex: data.floor, map: data.map }); A.dirty = !!data.dirty; return; } catch (e) { /* fall through */ }
+      try { var p0 = M.parse(data.project); boot(p0, { floorIndex: data.floor, map: data.map }); A.dirty = !!data.dirty; A.emit('savestate'); return; } catch (e) { /* fall through */ }
     }
     var fallback = setTimeout(function () { boot(W.demo(), { floorIndex: 1 }); }, 1200);
     W.io.loadDraft().then(function (d) {
       clearTimeout(fallback);
       if (d && d.json) {
-        try { var p = M.parse(d.json); boot(p, { floorIndex: d.floor, map: d.map }, 'Restored your last session from this browser.'); A.dirty = true; return; } catch (e) { /* bad draft */ }
+        try { var p = M.parse(d.json); boot(p, { floorIndex: d.floor, map: d.map }, 'Restored your last session from this browser.'); A.dirty = true; A.emit('savestate'); return; } catch (e) { /* bad draft */ }
       }
       boot(W.demo(), { floorIndex: 1 });
     }, function () { clearTimeout(fallback); boot(W.demo(), { floorIndex: 1 }); });
