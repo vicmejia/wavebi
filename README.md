@@ -146,4 +146,6 @@ Built by Victor, [The DAS Dude](https://thedasdude.com). I'm a product manager w
 
 ## License
 
-All rights reserved
+Wavebi is source-available under the [PolyForm Shield License 1.0.0](LICENSE.md). You can use it for free, including for paid design work for your own clients, read and change the code, and share copies as long as the license comes with them. You can't use it to build or offer a product that competes with Wavebi.
+
+Copyright 2026 Victor Mejia.
